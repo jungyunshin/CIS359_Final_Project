@@ -1,0 +1,9 @@
+job_category,count,median,mean
+Data Analyst,75,3.0,4.2
+Data Scientist,68,5.0,4.9
+Data Engineer,96,5.0,5.9
+ML / AI Engineer,67,5.0,5.7
+Software Engineer,523,5.0,5.3
+DevOps / Cloud,124,5.0,5.6
+Cybersecurity,172,5.0,6.0
+IT Support / Admin,168,3.0,3.6

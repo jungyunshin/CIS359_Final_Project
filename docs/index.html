@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What Skills Do Employers Want?</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #f6f7f9; color: #1f2933; }
+  header { background: #1f3a5f; color: #fff; padding: 28px 20px; }
+  header h1 { margin: 0 0 6px; font-size: 1.6rem; }
+  header p { margin: 0; opacity: .85; }
+  main { max-width: 980px; margin: 0 auto; padding: 20px; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  nav button { border: 1px solid #c5ccd6; background: #fff; padding: 8px 14px; border-radius: 999px; cursor: pointer; font-size: .95rem; }
+  nav button.active { background: #1f3a5f; color: #fff; border-color: #1f3a5f; }
+  .card { background: #fff; border-radius: 12px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .tab { display: none; } .tab.active { display: block; }
+  .note { font-size: .88rem; color: #52606d; margin-top: 8px; }
+  select { padding: 7px 10px; font-size: 1rem; margin-bottom: 10px; }
+  .chartbox { position: relative; height: 420px; }
+  footer { max-width: 980px; margin: 0 auto; padding: 0 20px 40px; font-size: .85rem; color: #52606d; }
+</style>
+</head>
+<body>
+<header>
+  <h1>What Skills Do Employers Want?</h1>
+  <p>Analyzing U.S. AI, Data Science and Tech job postings (<span id="total"></span> postings)</p>
+</header>
+<main>
+  <nav id="nav">
+    <button data-tab="overview" class="active">Job Demand</button>
+    <button data-tab="skills">Required Skills</button>
+    <button data-tab="qual">Qualifications</button>
+    <button data-tab="salary">Salary</button>
+    <button data-tab="wm">Work Model</button>
+  </nav>
+
+  <section id="overview" class="tab active card">
+    <h2>Job Demand</h2>
+    <div class="chartbox"><canvas id="c_overview"></canvas></div>
+    <p class="note" id="groupnote"></p>
+  </section>
+
+  <section id="skills" class="tab card">
+    <h2>Required Skills</h2>
+    <label>Job category: <select id="skillSel"></select></label>
+    <div class="chartbox"><canvas id="c_skills"></canvas></div>
+    <p class="note" id="skillnote"></p>
+  </section>
+
+  <section id="qual" class="tab card">
+    <h2>Qualifications</h2>
+    <h3>Minimum degree mentioned (%)</h3>
+    <div class="chartbox"><canvas id="c_degree"></canvas></div>
+    <h3>Master's / PhD share among postings that mention a degree (%)</h3>
+    <div class="chartbox" style="height:340px"><canvas id="c_grad"></canvas></div>
+    <h3>Median years of experience required</h3>
+    <div class="chartbox" style="height:340px"><canvas id="c_years"></canvas></div>
+    <p class="note">Degree and years are extracted from the minimum-qualifications text; the first "N years" mention is used, so a few values may refer to a specific skill.</p>
+  </section>
+
+  <section id="salary" class="tab card">
+    <h2>Annual Salary (USD)</h2>
+    <div class="chartbox"><canvas id="c_salary"></canvas></div>
+    <p class="note">Bars show the median of the posted salary-range midpoint. Hover to see the 25th–75th percentile range and sample size. Only about 70% of the selected postings list a salary.</p>
+  </section>
+
+  <section id="wm" class="tab card">
+    <h2>Work Model</h2>
+    <div class="chartbox"><canvas id="c_wm"></canvas></div>
+  </section>
+</main>
+<footer>
+  <p><b>Limitations.</b> Skills and qualifications in the source data were extracted by an LLM, and job categories were assigned by title keywords, so some misclassification is possible. Salary is only available for postings that disclose it. This is a snapshot (June 2026), so no time-trend analysis is included.</p>
+  <p>Data: <a href="https://huggingface.co/datasets/NextGig-Rocks/global-job-postings-multi-ats">NextGig – Multi-ATS Job Postings Snapshot</a> (CC BY 4.0), filtered and processed by the author.</p>
+</footer>
+
+<script>
+const D = {"order": ["Data Analyst", "Data Scientist", "Data Engineer", "ML / AI Engineer", "Software Engineer", "DevOps / Cloud", "Cybersecurity", "IT Support / Admin"], "total": 1582, "counts": [102, 80, 111, 84, 619, 143, 216, 227], "groups": {"Other Tech": 1205, "AI / Data": 377}, "skills": {"Data Analyst": {"n": 84, "labels": ["SQL", "Power BI", "Python", "Data Visualization", "Tableau", "Excel", "ETL/ELT", "R", "Statistics", "Snowflake", "Agile/Scrum", "Machine Learning", "dbt", "Azure", "Git"], "values": [82.1, 40.5, 39.3, 36.9, 34.5, 31.0, 17.9, 15.5, 13.1, 11.9, 4.8, 3.6, 3.6, 3.6, 3.6]}, "Data Scientist": {"n": 76, "labels": ["Python", "SQL", "Machine Learning", "Statistics", "Data Visualization", "Tableau", "R", "LLM / GenAI", "Spark", "NLP", "Snowflake", "Deep Learning", "MLOps", "Power BI", "AWS"], "values": [92.1, 76.3, 53.9, 38.2, 34.2, 21.1, 19.7, 18.4, 18.4, 13.2, 11.8, 10.5, 9.2, 9.2, 9.2]}, "Data Engineer": {"n": 98, "labels": ["Python", "SQL", "ETL/ELT", "Spark", "AWS", "Snowflake", "CI/CD", "dbt", "Azure", "Kafka", "Power BI", "Databricks", "Agile/Scrum", "Airflow", "Java"], "values": [66.3, 64.3, 34.7, 33.7, 26.5, 24.5, 17.3, 14.3, 14.3, 13.3, 13.3, 12.2, 12.2, 10.2, 8.2]}, "ML / AI Engineer": {"n": 76, "labels": ["Python", "LLM / GenAI", "Machine Learning", "PyTorch", "TensorFlow", "C++", "Deep Learning", "SQL", "AWS", "Kubernetes", "CI/CD", "NLP", "MLOps", "Azure", "JavaScript/TypeScript"], "values": [73.7, 52.6, 38.2, 26.3, 18.4, 15.8, 15.8, 11.8, 11.8, 10.5, 10.5, 9.2, 9.2, 7.9, 6.6]}, "Software Engineer": {"n": 546, "labels": ["Python", "Java", "CI/CD", "SQL", "JavaScript/TypeScript", "Agile/Scrum", "AWS", "C++", "React", "Kubernetes", "Docker", "Git", "Go", "C#", "Azure"], "values": [37.2, 29.5, 26.0, 24.4, 21.6, 19.8, 19.4, 18.9, 16.3, 16.1, 13.0, 11.7, 11.5, 10.8, 9.2]}, "DevOps / Cloud": {"n": 127, "labels": ["CI/CD", "Python", "Kubernetes", "Terraform", "AWS", "Azure", "Ansible", "Docker", "Linux", "Go", "Git", "GCP", "SQL", "JavaScript/TypeScript", "Agile/Scrum"], "values": [51.2, 40.9, 39.4, 37.8, 33.1, 21.3, 18.9, 16.5, 15.7, 12.6, 10.2, 7.1, 6.3, 5.5, 5.5]}, "Cybersecurity": {"n": 188, "labels": ["Python", "CI/CD", "Linux", "AWS", "Kubernetes", "Terraform", "Azure", "Machine Learning", "Go", "LLM / GenAI", "Ansible", "Agile/Scrum", "Java", "GCP", "C++"], "values": [20.2, 9.6, 8.0, 5.9, 5.3, 5.3, 4.8, 3.2, 2.7, 2.7, 2.7, 2.7, 2.1, 2.1, 1.6]}, "IT Support / Admin": {"n": 191, "labels": ["Linux", "SQL", "Azure", "Python", "Ansible", "Docker", "Excel", "AWS", "Kubernetes", "C#", "ETL/ELT", "Terraform", "CI/CD", "JavaScript/TypeScript", "C++"], "values": [16.2, 12.6, 8.4, 3.7, 2.6, 2.1, 1.6, 1.6, 1.6, 1.0, 1.0, 1.0, 1.0, 0.5, 0.5]}}, "degree": {"cols": ["High school / Associate", "Bachelor's", "Master's", "PhD", "Not mentioned"], "rows": {"Data Analyst": [5.7, 58.6, 1.1, 0.0, 34.5], "Data Scientist": [0.0, 44.4, 27.8, 6.9, 20.8], "Data Engineer": [0.0, 55.6, 5.1, 0.0, 39.4], "ML / AI Engineer": [0.0, 37.5, 11.1, 2.8, 48.6], "Software Engineer": [2.3, 54.1, 2.7, 0.0, 40.9], "DevOps / Cloud": [1.6, 45.0, 0.0, 0.0, 53.5], "Cybersecurity": [4.1, 56.6, 2.0, 0.0, 37.2], "IT Support / Admin": [21.7, 35.9, 0.0, 0.0, 42.4]}}, "grad": [1.8, 43.9, 8.3, 27.0, 4.5, 0.0, 3.3, 0.0], "years": {"median": [3.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 3.0], "n": [75, 68, 96, 67, 523, 124, 172, 168]}, "salary": {"Data Analyst": {"n": 72, "p25": 80850.0, "median": 99100.0, "p75": 121788.0}, "Data Scientist": {"n": 47, "p25": 126800.0, "median": 161800.0, "p75": 181855.0}, "Data Engineer": {"n": 84, "p25": 125000.0, "median": 151000.0, "p75": 187750.0}, "ML / AI Engineer": {"n": 65, "p25": 148166.0, "median": 195000.0, "p75": 225000.0}, "Software Engineer": {"n": 444, "p25": 125000.0, "median": 167100.0, "p75": 204850.0}, "DevOps / Cloud": {"n": 103, "p25": 125000.0, "median": 138850.0, "p75": 173200.0}, "Cybersecurity": {"n": 158, "p25": 122165.0, "median": 150000.0, "p75": 177500.0}, "IT Support / Admin": {"n": 137, "p25": 60000.0, "median": 78853.0, "p75": 112000.0}}, "workmodel": {"cols": ["Remote", "Hybrid", "On-site"], "rows": {"Data Analyst": [19.5, 24.7, 55.8], "Data Scientist": [11.5, 36.1, 52.5], "Data Engineer": [28.4, 28.4, 43.2], "ML / AI Engineer": [17.5, 28.6, 54.0], "Software Engineer": [16.3, 25.5, 58.2], "DevOps / Cloud": [32.1, 19.8, 48.1], "Cybersecurity": [18.3, 24.0, 57.7], "IT Support / Admin": [8.8, 20.9, 70.3]}}};
+const charts = {};
+const PALETTE = ["#4c72b0", "#55a868", "#c44e52", "#8172b2", "#ccb974", "#64b5cd"];
+
+function draw(id, config) {
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart(document.getElementById(id), config);
+}
+function hbar(id, labels, values, color, xTitle) {
+  draw(id, {
+    type: "bar",
+    data: { labels, datasets: [{ data: values, backgroundColor: color }] },
+    options: { indexAxis: "y", maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { title: { display: true, text: xTitle }, beginAtZero: true } } }
+  });
+}
+function stacked(id, cols, rows, title) {
+  draw(id, {
+    type: "bar",
+    data: { labels: D.order,
+      datasets: cols.map((c, i) => ({ label: c, backgroundColor: PALETTE[i], data: D.order.map(o => rows[o][i]) })) },
+    options: { indexAxis: "y", maintainAspectRatio: false,
+      scales: { x: { stacked: true, max: 100, title: { display: true, text: title } }, y: { stacked: true } } }
+  });
+}
+
+function showOverview() {
+  document.getElementById("total").textContent = D.total.toLocaleString();
+  hbar("c_overview", D.order, D.counts, "#4c72b0", "Number of postings");
+  document.getElementById("groupnote").textContent =
+    Object.entries(D.groups).map(([k, v]) => k + ": " + v).join("   |   ");
+}
+function showSkills(cat) {
+  const s = D.skills[cat];
+  hbar("c_skills", s.labels, s.values, "#2a9d8f", "% of postings requiring the skill");
+  document.getElementById("skillnote").textContent =
+    "Based on " + s.n + " " + cat + " postings with a skills list.";
+}
+function showQual() {
+  stacked("c_degree", D.degree.cols, D.degree.rows, "% of postings");
+  hbar("c_grad", D.order, D.grad, "#8172b2", "% of postings");
+  hbar("c_years", D.order, D.years.median, "#4c72b0", "years");
+}
+function showSalary() {
+  const order = [...D.order].sort((a, b) => D.salary[b].median - D.salary[a].median);
+  draw("c_salary", {
+    type: "bar",
+    data: { labels: order.map(c => c + " (n=" + D.salary[c].n + ")"),
+            datasets: [{ data: order.map(c => D.salary[c].median), backgroundColor: "#4c72b0" }] },
+    options: { indexAxis: "y", maintainAspectRatio: false,
+      plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: ctx => {
+          const s = D.salary[order[ctx.dataIndex]];
+          return "Median $" + s.median.toLocaleString() + "  (P25 $" + s.p25.toLocaleString() + " – P75 $" + s.p75.toLocaleString() + ")";
+        } } } },
+      scales: { x: { beginAtZero: true, ticks: { callback: v => "$" + v / 1000 + "K" } } } }
+  });
+}
+function showWM() { stacked("c_wm", D.workmodel.cols, D.workmodel.rows, "% of postings"); }
+
+const sel = document.getElementById("skillSel");
+D.order.forEach(c => sel.add(new Option(c, c)));
+sel.addEventListener("change", () => showSkills(sel.value));
+
+const loaders = { overview: showOverview, skills: () => showSkills(sel.value), qual: showQual, salary: showSalary, wm: showWM };
+document.getElementById("nav").addEventListener("click", e => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b === btn));
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.id === btn.dataset.tab));
+  loaders[btn.dataset.tab]();
+});
+showOverview();
+</script>
+</body>
+</html>

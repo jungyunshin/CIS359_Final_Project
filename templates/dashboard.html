@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What Skills Do Employers Want?</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #f6f7f9; color: #1f2933; }
+  header { background: #1f3a5f; color: #fff; padding: 28px 20px; }
+  header h1 { margin: 0 0 6px; font-size: 1.6rem; }
+  header p { margin: 0; opacity: .85; }
+  main { max-width: 980px; margin: 0 auto; padding: 20px; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  nav button { border: 1px solid #c5ccd6; background: #fff; padding: 8px 14px; border-radius: 999px; cursor: pointer; font-size: .95rem; }
+  nav button.active { background: #1f3a5f; color: #fff; border-color: #1f3a5f; }
+  .card { background: #fff; border-radius: 12px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .tab { display: none; } .tab.active { display: block; }
+  .note { font-size: .88rem; color: #52606d; margin-top: 8px; }
+  select { padding: 7px 10px; font-size: 1rem; margin-bottom: 10px; }
+  .chartbox { position: relative; height: 420px; }
+  footer { max-width: 980px; margin: 0 auto; padding: 0 20px 40px; font-size: .85rem; color: #52606d; }
+</style>
+</head>
+<body>
+<header>
+  <h1>What Skills Do Employers Want?</h1>
+  <p>Analyzing U.S. AI, Data Science and Tech job postings (<span id="total"></span> postings)</p>
+</header>
+<main>
+  <nav id="nav">
+    <button data-tab="overview" class="active">Job Demand</button>
+    <button data-tab="skills">Required Skills</button>
+    <button data-tab="qual">Qualifications</button>
+    <button data-tab="salary">Salary</button>
+    <button data-tab="wm">Work Model</button>
+  </nav>
+
+  <section id="overview" class="tab active card">
+    <h2>Job Demand</h2>
+    <div class="chartbox"><canvas id="c_overview"></canvas></div>
+    <p class="note" id="groupnote"></p>
+  </section>
+
+  <section id="skills" class="tab card">
+    <h2>Required Skills</h2>
+    <label>Job category: <select id="skillSel"></select></label>
+    <div class="chartbox"><canvas id="c_skills"></canvas></div>
+    <p class="note" id="skillnote"></p>
+  </section>
+
+  <section id="qual" class="tab card">
+    <h2>Qualifications</h2>
+    <h3>Minimum degree mentioned (%)</h3>
+    <div class="chartbox"><canvas id="c_degree"></canvas></div>
+    <h3>Master's / PhD share among postings that mention a degree (%)</h3>
+    <div class="chartbox" style="height:340px"><canvas id="c_grad"></canvas></div>
+    <h3>Median years of experience required</h3>
+    <div class="chartbox" style="height:340px"><canvas id="c_years"></canvas></div>
+    <p class="note">Degree and years are extracted from the minimum-qualifications text; the first "N years" mention is used, so a few values may refer to a specific skill.</p>
+  </section>
+
+  <section id="salary" class="tab card">
+    <h2>Annual Salary (USD)</h2>
+    <div class="chartbox"><canvas id="c_salary"></canvas></div>
+    <p class="note">Bars show the median of the posted salary-range midpoint. Hover to see the 25th–75th percentile range and sample size. Only about 70% of the selected postings list a salary.</p>
+  </section>
+
+  <section id="wm" class="tab card">
+    <h2>Work Model</h2>
+    <div class="chartbox"><canvas id="c_wm"></canvas></div>
+  </section>
+</main>
+<footer>
+  <p><b>Limitations.</b> Skills and qualifications in the source data were extracted by an LLM, and job categories were assigned by title keywords, so some misclassification is possible. Salary is only available for postings that disclose it. This is a snapshot (June 2026), so no time-trend analysis is included.</p>
+  <p>Data: <a href="https://huggingface.co/datasets/NextGig-Rocks/global-job-postings-multi-ats">NextGig – Multi-ATS Job Postings Snapshot</a> (CC BY 4.0), filtered and processed by the author.</p>
+</footer>
+
+<script>
+const D = __DATA__;
+const charts = {};
+const PALETTE = ["#4c72b0", "#55a868", "#c44e52", "#8172b2", "#ccb974", "#64b5cd"];
+
+function draw(id, config) {
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart(document.getElementById(id), config);
+}
+function hbar(id, labels, values, color, xTitle) {
+  draw(id, {
+    type: "bar",
+    data: { labels, datasets: [{ data: values, backgroundColor: color }] },
+    options: { indexAxis: "y", maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { title: { display: true, text: xTitle }, beginAtZero: true } } }
+  });
+}
+function stacked(id, cols, rows, title) {
+  draw(id, {
+    type: "bar",
+    data: { labels: D.order,
+      datasets: cols.map((c, i) => ({ label: c, backgroundColor: PALETTE[i], data: D.order.map(o => rows[o][i]) })) },
+    options: { indexAxis: "y", maintainAspectRatio: false,
+      scales: { x: { stacked: true, max: 100, title: { display: true, text: title } }, y: { stacked: true } } }
+  });
+}
+
+function showOverview() {
+  document.getElementById("total").textContent = D.total.toLocaleString();
+  hbar("c_overview", D.order, D.counts, "#4c72b0", "Number of postings");
+  document.getElementById("groupnote").textContent =
+    Object.entries(D.groups).map(([k, v]) => k + ": " + v).join("   |   ");
+}
+function showSkills(cat) {
+  const s = D.skills[cat];
+  hbar("c_skills", s.labels, s.values, "#2a9d8f", "% of postings requiring the skill");
+  document.getElementById("skillnote").textContent =
+    "Based on " + s.n + " " + cat + " postings with a skills list.";
+}
+function showQual() {
+  stacked("c_degree", D.degree.cols, D.degree.rows, "% of postings");
+  hbar("c_grad", D.order, D.grad, "#8172b2", "% of postings");
+  hbar("c_years", D.order, D.years.median, "#4c72b0", "years");
+}
+function showSalary() {
+  const order = [...D.order].sort((a, b) => D.salary[b].median - D.salary[a].median);
+  draw("c_salary", {
+    type: "bar",
+    data: { labels: order.map(c => c + " (n=" + D.salary[c].n + ")"),
+            datasets: [{ data: order.map(c => D.salary[c].median), backgroundColor: "#4c72b0" }] },
+    options: { indexAxis: "y", maintainAspectRatio: false,
+      plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: ctx => {
+          const s = D.salary[order[ctx.dataIndex]];
+          return "Median $" + s.median.toLocaleString() + "  (P25 $" + s.p25.toLocaleString() + " – P75 $" + s.p75.toLocaleString() + ")";
+        } } } },
+      scales: { x: { beginAtZero: true, ticks: { callback: v => "$" + v / 1000 + "K" } } } }
+  });
+}
+function showWM() { stacked("c_wm", D.workmodel.cols, D.workmodel.rows, "% of postings"); }
+
+const sel = document.getElementById("skillSel");
+D.order.forEach(c => sel.add(new Option(c, c)));
+sel.addEventListener("change", () => showSkills(sel.value));
+
+const loaders = { overview: showOverview, skills: () => showSkills(sel.value), qual: showQual, salary: showSalary, wm: showWM };
+document.getElementById("nav").addEventListener("click", e => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b === btn));
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.id === btn.dataset.tab));
+  loaders[btn.dataset.tab]();
+});
+showOverview();
+</script>
+</body>
+</html>
