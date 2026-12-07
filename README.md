@@ -8,7 +8,7 @@ degrees, experience levels, salaries and work models employers ask for. AI / Dat
 (Data Analyst, Data Scientist, Data Engineer, ML / AI Engineer) are compared with other
 tech roles (Software Engineer, DevOps / Cloud, Cybersecurity, IT Support / Admin).
 
-**Live dashboard:** _add your GitHub Pages link here_ (see "Publish the dashboard" below)
+**Live dashboard:** https://jungyunshin.github.io/CIS359_Final_Project/
 
 ## Highlights
 
